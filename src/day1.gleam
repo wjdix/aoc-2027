@@ -1,29 +1,8 @@
 import gleam/dict
-import gleam/dynamic
-import gleam/dynamic/decode
 import gleam/int
 import gleam/list
 import gleam/result
 import gleam/string
-import gleam/yielder
-
-@external(erlang, "io", "get_line")
-fn erl_get_line(prompt: String) -> dynamic.Dynamic
-
-fn read_line() -> Result(String, Nil) {
-  // get_line returns a string, or the atom `eof` at end of input
-  decode.run(erl_get_line(""), decode.string)
-  |> result.replace_error(Nil)
-}
-
-fn read_lines() -> yielder.Yielder(String) {
-  yielder.repeatedly(read_line)
-  |> yielder.take_while(result.is_ok)
-  |> yielder.map(fn(r) {
-    let assert Ok(line) = r
-    line
-  })
-}
 
 fn count_em(input: String) {
   string.split(input, "\n")
@@ -69,13 +48,4 @@ pub fn part1(input: String) -> Int {
 pub fn part2(input: String) -> Int {
   three_least_common(input)
   |> int.product
-}
-
-pub fn main() -> Nil {
-  read_lines()
-  |> yielder.to_list
-  |> string.concat
-  |> part2
-  |> echo
-  Nil
 }

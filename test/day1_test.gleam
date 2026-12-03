@@ -1,9 +1,4 @@
 import day1
-import gleeunit
-
-pub fn main() -> Nil {
-  gleeunit.main()
-}
 
 fn input() {
   "57
@@ -31,9 +26,9 @@ fn input() {
 
 // gleeunit test functions end in `_test`
 pub fn day1_part1_test() {
-  assert 186276 == day1.part1(input())
+  assert 186_276 == day1.part1(input())
 }
 
 pub fn day1_part2_test() {
-  assert 193050 == day1.part2(input())
+  assert 193_050 == day1.part2(input())
 }
