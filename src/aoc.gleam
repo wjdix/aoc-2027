@@ -3,6 +3,7 @@ import argv
 import day1
 import day2
 import day3
+import day4
 import gleam/int
 import gleam/io
 
@@ -26,6 +27,8 @@ fn solver(day: String, part: String) -> Result(fn(String) -> Int, String) {
     "2", "2" -> Ok(day2.part2)
     "3", "1" -> Ok(day3.part1)
     "3", "2" -> Ok(day3.part2)
+    "4", "1" -> Ok(day4.part1)
+    "4", "2" -> Ok(day4.part2)
     _, _ -> Error("no solution for day " <> day <> " part " <> part)
   }
 }
