@@ -1,7 +1,8 @@
-import gleam/order
 import gleam/function
-import gleam/list
 import gleam/int
+import gleam/list
+import gleam/order
+import gleam/set
 import gleam/string
 
 pub type Point {
@@ -13,7 +14,7 @@ pub type Vector {
 }
 
 fn vector_from_points(p1: Point, p2: Point) {
-  Vector(x:p2.x - p1.x, y: p2.y - p1.y)
+  Vector(x: p2.x - p1.x, y: p2.y - p1.y)
 }
 
 fn add_vector(p: Point, v: Vector) -> Point {
@@ -65,34 +66,42 @@ fn point_compare(point_a: Point, point_b: Point) -> order.Order {
 
 pub fn count_squares(points: List(Point)) -> Int {
   points
-  |> list.flat_map(fn (point) {
-    let others = list.filter(points, fn(other) {other != point})
+  |> list.flat_map(fn(point) {
+    let others = list.filter(points, fn(other) { other != point })
     find_squares(point, others)
   })
   |> list.unique
   |> list.length
 }
 
-
-fn find_squares_by_vectors(points: List(Point)) -> List(Square) {
-  let pairs = points
-  |> list.combinations(2)
+fn find_squares_by_vectors(points: set.Set(Point)) -> List(Square) {
+  let pairs =
+    points
+    |> set.to_list
+    |> list.combinations(2)
 
   pairs
-  |> list.flat_map(fn (pairs) {
+  |> list.flat_map(fn(pairs) {
     let assert [p1, p2] = pairs
     let vector = vector_from_points(p1, p2)
     let clockwise_checks = clockwise_vectors(vector)
     let counterclockwise_checks = counterclockwise_vectors(vector)
 
-    let clockwise_points = clockwise_checks |> list.map(fn (v) { add_vector(p2, v)})
-    let counterclockwise_points = counterclockwise_checks |> list.map(fn (v) { add_vector(p2, v) })
+    let clockwise_points =
+      clockwise_checks |> list.map(fn(v) { add_vector(p2, v) })
+    let counterclockwise_points =
+      counterclockwise_checks |> list.map(fn(v) { add_vector(p2, v) })
 
-    let clockwise_exists = clockwise_points |> list.all(fn (p) {list.contains(points, p)})
-    let counterclockwise_exists = counterclockwise_points |> list.all(fn (p) { list.contains(points, p)})
+    let clockwise_exists =
+      clockwise_points |> list.all(fn(p) { set.contains(points, p) })
+    let counterclockwise_exists =
+      counterclockwise_points |> list.all(fn(p) { set.contains(points, p) })
 
     case clockwise_exists, counterclockwise_exists {
-      True, True -> [make_square([p1, p2, ..clockwise_points]), make_square([p1, p2, ..counterclockwise_points])]
+      True, True -> [
+        make_square([p1, p2, ..clockwise_points]),
+        make_square([p1, p2, ..counterclockwise_points]),
+      ]
       True, False -> [make_square([p1, p2, ..clockwise_points])]
       False, True -> [make_square([p1, p2, ..counterclockwise_points])]
       _, _ -> []
@@ -104,17 +113,21 @@ fn find_squares_by_vectors(points: List(Point)) -> List(Square) {
 fn find_squares(point: Point, others: List(Point)) -> List(Square) {
   let x_candidates = list.filter(others, fn(other) { other.x == point.x })
   let y_candidates = list.filter(others, fn(other) { other.y == point.y })
-  list.flat_map(x_candidates, fn (x_candidate) {
+  list.flat_map(x_candidates, fn(x_candidate) {
     list.flat_map(y_candidates, fn(y_candidate) {
       list.filter_map(others, fn(corner_candidate) {
         let x_distance = corner_candidate.y - point.y
         let y_distance = corner_candidate.x - point.x
-        let corner_exists = x_distance == y_distance && corner_candidate.x == y_candidate.x && corner_candidate.y == x_candidate.y
+        let corner_exists =
+          x_distance == y_distance
+          && corner_candidate.x == y_candidate.x
+          && corner_candidate.y == x_candidate.y
         case corner_exists {
           True -> {
-            let sorted_points = [point, x_candidate, y_candidate, corner_candidate]
-            |> list.sort(point_compare)
-            Ok(Square(points:  sorted_points))
+            let sorted_points =
+              [point, x_candidate, y_candidate, corner_candidate]
+              |> list.sort(point_compare)
+            Ok(Square(points: sorted_points))
           }
           _ -> Error("no corner")
         }
@@ -126,10 +139,10 @@ fn find_squares(point: Point, others: List(Point)) -> List(Square) {
 fn make_grid(input: String) {
   input
   |> string.split("\n")
-  |> list.map(fn(line) { line |> string.trim |> string.split("")})
-  |> list.index_map(fn (line, y) {
+  |> list.map(fn(line) { line |> string.trim |> string.split("") })
+  |> list.index_map(fn(line, y) {
     line
-    |> list.index_map(fn (char, x) {
+    |> list.index_map(fn(char, x) {
       case char {
         "#" -> Ok(Point(x, y))
         _ -> Error("nothing here")
@@ -139,19 +152,20 @@ fn make_grid(input: String) {
   |> list.flatten
   |> list.filter_map(function.identity)
 }
+
 pub fn part1(input: String) -> Int {
   input
   |> make_grid
   |> count_squares
 }
 
-pub fn count_squares_by_vectors(points: List(Point)) -> Int {
+pub fn count_squares_by_vectors(points: set.Set(Point)) -> Int {
   points
   |> find_squares_by_vectors
   |> list.length
 }
 
 pub fn part2(input: String) -> Int {
-  let points = make_grid(input)
+  let points = make_grid(input) |> set.from_list
   count_squares_by_vectors(points)
 }
